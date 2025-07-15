@@ -10,4 +10,6 @@ export class AuthController {
   register(@Body() authPayload: RegisterDto) {
     return this.authService.register(authPayload);
   }
+
+
 }
