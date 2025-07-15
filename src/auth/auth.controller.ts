@@ -1,8 +1,15 @@
-import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Request,
+} from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import { AuthService } from './auth.service';
 import { AuthPayloadDto } from './dto/auth.dto';
-import { JwtAuthGuard } from './guard/jwt-auth.guard';
+import { Manager } from './decorator/manager.decorator';
+import { Employee } from './decorator/employee.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -18,7 +25,7 @@ export class AuthController {
     return this.authService.login(authPayload);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @Employee()
   @Get('profile')
   getProfile(@Request() req) {
     return req.user;
