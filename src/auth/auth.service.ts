@@ -8,6 +8,7 @@ import { DatabaseService } from 'src/database/database.service';
 import * as bcrypt from 'bcrypt';
 import { AuthPayloadDto } from './dto/auth.dto';
 import { JwtService } from '@nestjs/jwt';
+import { AuthUser } from './types/auth-user';
 
 @Injectable()
 export class AuthService {
@@ -69,7 +70,7 @@ export class AuthService {
     };
   }
 
-  async validateUser(userId: number) {
+  async validateUser(userId: number): Promise<AuthUser | null> {
     return await this.databaseService.user.findUnique({
       where: { id: userId },
       select: { id: true, email: true, name: true, role: true },

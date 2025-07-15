@@ -1,15 +1,10 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Request,
-} from '@nestjs/common';
+import { Body, Controller, Get, Post, Request } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import { AuthService } from './auth.service';
 import { AuthPayloadDto } from './dto/auth.dto';
-import { Manager } from './decorator/manager.decorator';
 import { Employee } from './decorator/employee.decorator';
+import { GetUser } from './decorator/user.decorator';
+import { AuthUser } from './types/auth-user';
 
 @Controller('auth')
 export class AuthController {
@@ -27,7 +22,7 @@ export class AuthController {
 
   @Employee()
   @Get('profile')
-  getProfile(@Request() req) {
-    return req.user;
+  getProfile(@GetUser() user: AuthUser) {
+    return user;
   }
 }
