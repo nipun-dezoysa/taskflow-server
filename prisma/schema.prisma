@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int    @id @default(autoincrement())
+  email         String @unique
+  password      String
+  name          String
+  role          Role   @default(EMPLOYEE)
+  createdTasks  Task[] @relation("CreatedTasks")
+  assignedTasks Task[] @relation("AssignedTasks")
+}
+
+enum Role {
+  EMPLOYEE
+  MANAGER
+}
+
+model Task {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?
+  status      TaskStatus @default(PENDING)
+  createdAt   DateTime   @default(now())
+  creatorId   Int
+  creator     User       @relation("CreatedTasks", fields: [creatorId], references: [id])
+  assigneeId  Int
+  assignee    User       @relation("AssignedTasks", fields: [assigneeId], references: [id])
+  deadlines   Deadline[] @relation("TaskDeadlines")
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+model Deadline {
+  id        Int      @id @default(autoincrement())
+  taskId    Int
+  task      Task     @relation("TaskDeadlines", fields: [taskId], references: [id])
+  dueDate   DateTime
+  createdAt DateTime @default(now())
+}
