@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  InternalServerErrorException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
@@ -18,56 +19,64 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
-    const { email, password, name } = registerDto;
+    try {
+      const { email, password, name } = registerDto;
 
-    const existingUser = await this.databaseService.user.findUnique({
-      where: { email },
-    });
+      const existingUser = await this.databaseService.user.findUnique({
+        where: { email },
+      });
 
-    if (existingUser) {
-      throw new ConflictException('User with this email already exists');
+      if (existingUser) {
+        throw new ConflictException('User with this email already exists');
+      }
+
+      const saltRounds = 12;
+      const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+      const user = await this.databaseService.user.create({
+        data: {
+          email,
+          password: hashedPassword,
+          name,
+        },
+      });
+
+      const { password: _, ...userWithoutPassword } = user;
+      return userWithoutPassword;
+    } catch (error) {
+      throw new InternalServerErrorException('Registration failed');
     }
-
-    const saltRounds = 12;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-
-    const user = await this.databaseService.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name,
-      },
-    });
-
-    const { password: _, ...userWithoutPassword } = user;
-    return userWithoutPassword;
   }
 
   async login(authPayload: AuthPayloadDto) {
-    const { email, password } = authPayload;
+    try {
+      const { email, password } = authPayload;
 
-    const user = await this.databaseService.user.findUnique({
-      where: { email },
-    });
+      const user = await this.databaseService.user.findUnique({
+        where: { email },
+      });
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid email or password');
+      if (!user) {
+        throw new UnauthorizedException('Invalid email or password');
+      }
+
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid email or password');
+      }
+
+      const { password: _, ...userWithoutPassword } = user;
+
+      const payload = { sub: user.id, email: user.email };
+      const accessToken = this.jwtService.sign(payload);
+
+      return {
+        user: userWithoutPassword,
+        accessToken,
+      };
+    } catch (error) {
+      throw new InternalServerErrorException('Login failed');
     }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
-
-    const { password: _, ...userWithoutPassword } = user;
-
-    const payload = { sub: user.id, email: user.email };
-    const accessToken = this.jwtService.sign(payload);
-
-    return {
-      user: userWithoutPassword,
-      accessToken,
-    };
   }
 
   async validateUser(userId: number): Promise<AuthUser | null> {

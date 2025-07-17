@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -13,110 +14,197 @@ export class TaskService {
   constructor(private readonly databaseService: DatabaseService) {}
 
   async createTask(userId: number, taskData: TaskDto) {
-    const task = await this.databaseService.task.create({
-      data: {
-        title: taskData.title,
-        description: taskData.description,
-        assigneeId: taskData.assigneeId,
-        creatorId: userId,
-      },
-    });
+    try {
+      const task = await this.databaseService.task.create({
+        data: {
+          title: taskData.title,
+          description: taskData.description,
+          assigneeId: taskData.assigneeId,
+          creatorId: userId,
+        },
+      });
 
-    if (taskData.dueDate) {
-      await this.createDeadlineForTask(task.id, taskData.dueDate);
+      if (taskData.dueDate) {
+        await this.createDeadlineForTask(task.id, taskData.dueDate);
+      }
+
+      return await this.getTaskById(task.id);
+    } catch (error) {
+      if (error.code === 'P2003') {
+        throw new BadRequestException('Invalid assignee or creator ID');
+      }
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred',
+      );
     }
-
-    return await this.getTaskById(task.id);
   }
 
   async getTaskById(taskId: number) {
-    const task = await this.databaseService.task.findUnique({
-      where: { id: taskId },
-      include: {
-        assignee: true,
-        creator: true,
-        deadlines: true,
-      },
-    });
-    if (!task) {
-      throw new NotFoundException(`Task with ID ${taskId} not found`);
+    try {
+      const task = await this.databaseService.task.findUnique({
+        where: { id: taskId },
+        include: {
+          assignee: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              role: true,
+            },
+          },
+          creator: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              role: true,
+            },
+          },
+          deadlines: true,
+        },
+      });
+      if (!task) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+      return task;
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred',
+      );
     }
-    return task;
   }
 
   async updateTask(userId: number, taskId: number, taskData: TaskDto) {
-    const existingTask = await this.getTaskById(taskId);
+    try {
+      const existingTask = await this.databaseService.task.findUnique({
+        where: { id: taskId },
+        select: { id: true, creatorId: true },
+      });
 
-    if (existingTask.creatorId !== userId) {
-      throw new UnauthorizedException(
-        `You do not have permission to update this task`,
+      if (!existingTask) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+
+      if (existingTask.creatorId !== userId) {
+        throw new UnauthorizedException(
+          `You do not have permission to update this task`,
+        );
+      }
+
+      const task = await this.databaseService.task.update({
+        where: { id: taskId },
+        data: {
+          title: taskData.title,
+          description: taskData.description,
+          assigneeId: taskData.assigneeId,
+        },
+        include: {
+          assignee: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              role: true,
+            },
+          },
+          creator: {
+            select: {
+              id: true,
+              email: true,
+              name: true,
+              role: true,
+            },
+          },
+          deadlines: true,
+        },
+      });
+      return task;
+    } catch (error) {
+      if (error.code === 'P2003') {
+        throw new BadRequestException('Invalid assignee ID');
+      }
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred',
       );
     }
-
-    const task = await this.databaseService.task.update({
-      where: { id: taskId },
-      data: {
-        title: taskData.title,
-        description: taskData.description,
-        assigneeId: taskData.assigneeId,
-      },
-      include: {
-        assignee: true,
-        creator: true,
-        deadlines: true,
-      },
-    });
-    return task;
   }
 
   async deleteTask(userId: number, taskId: number) {
-    const existingTask = await this.getTaskById(taskId);
+    try {
+      const existingTask = await this.databaseService.task.findUnique({
+        where: { id: taskId },
+        select: { id: true, creatorId: true },
+      });
 
-    if (existingTask.creatorId !== userId) {
-      throw new UnauthorizedException(
-        `You do not have permission to delete this task`,
+      if (!existingTask) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+
+      if (existingTask.creatorId !== userId) {
+        throw new UnauthorizedException(
+          `You do not have permission to delete this task`,
+        );
+      }
+
+      await this.databaseService.task.delete({
+        where: { id: taskId },
+      });
+
+      return {
+        message: 'Task deleted successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred',
       );
     }
-
-    await this.databaseService.task.delete({
-      where: { id: taskId },
-    });
   }
 
   async addDeadline(userId: number, taskId: number, deadline: DeadlineDto) {
-    const task = await this.databaseService.task.findUnique({
-      where: { id: taskId },
-      select: { id: true, creatorId: true },
-    });
+    try {
+      const task = await this.databaseService.task.findUnique({
+        where: { id: taskId },
+        select: { id: true, creatorId: true },
+      });
 
-    if (!task) {
-      throw new NotFoundException(`Task with ID ${taskId} not found`);
-    }
+      if (!task) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
 
-    if (task.creatorId !== userId) {
-      throw new UnauthorizedException(
-        `You do not have permission to add a deadline to this task`,
+      if (task.creatorId !== userId) {
+        throw new UnauthorizedException(
+          `You do not have permission to add a deadline to this task`,
+        );
+      }
+
+      return await this.createDeadlineForTask(taskId, deadline.dueDate);
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred',
       );
     }
-
-    return await this.createDeadlineForTask(taskId, deadline.dueDate);
   }
 
   private async createDeadlineForTask(taskId: number, dueDate: string | Date) {
-    const deadlineDate = new Date(dueDate);
-    const currentDate = new Date();
+    try {
+      const deadlineDate = new Date(dueDate);
+      const currentDate = new Date();
 
-    if (deadlineDate <= currentDate) {
-      throw new BadRequestException(
-        'Deadline must be set for a future date and time',
-      );
+      if (deadlineDate <= currentDate) {
+        throw new BadRequestException(
+          'Deadline must be set for a future date and time',
+        );
+      }
+
+      return await this.databaseService.deadline.create({
+        data: {
+          taskId,
+          dueDate: deadlineDate,
+        },
+      });
+    } catch (error) {
+      console.error('Error creating deadline:', error);
+      return null;
     }
-
-    return await this.databaseService.deadline.create({
-      data: {
-        taskId,
-        dueDate: deadlineDate,
-      },
-    });
   }
 }
