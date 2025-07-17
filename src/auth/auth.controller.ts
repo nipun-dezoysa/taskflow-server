@@ -5,7 +5,9 @@ import { AuthPayloadDto } from './dto/auth.dto';
 import { Employee } from './decorator/employee.decorator';
 import { GetUser } from './decorator/user.decorator';
 import { AuthUser } from './types/auth-user';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('Authentication')
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
