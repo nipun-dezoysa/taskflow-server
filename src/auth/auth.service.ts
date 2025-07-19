@@ -42,9 +42,13 @@ export class AuthService {
         },
       });
 
-      const { password: _, ...userWithoutPassword } = user;
-      return userWithoutPassword;
+      return {
+        message: 'User registered successfully',
+      };
     } catch (error) {
+      if (error instanceof ConflictException) {
+        throw error;
+      }
       throw new InternalServerErrorException('Registration failed');
     }
   }
@@ -58,7 +62,7 @@ export class AuthService {
       });
 
       if (!user) {
-        throw new UnauthorizedException('Invalid email or password');
+        throw new UnauthorizedException('User not found');
       }
 
       const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -74,8 +78,12 @@ export class AuthService {
       return {
         user: userWithoutPassword,
         accessToken,
+        message: 'Login successful.',
       };
     } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
       throw new InternalServerErrorException('Login failed');
     }
   }
