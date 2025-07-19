@@ -10,7 +10,11 @@ export class RegisterDto {
   @MinLength(6)
   password: string;
 
-  @ApiProperty({ example: 'Tony Stark' })
+  @ApiProperty({ example: 'Tony' })
   @IsNotEmpty()
-  name: string;
+  fname: string;
+
+  @ApiProperty({ example: 'Stark' })
+  @IsNotEmpty()
+  lname: string;
 }

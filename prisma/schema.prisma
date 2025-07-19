@@ -11,7 +11,8 @@ model User {
   id            Int    @id @default(autoincrement())
   email         String @unique
   password      String
-  name          String
+  fname         String @default("First")
+  lname         String @default("Last")
   role          Role   @default(EMPLOYEE)
   createdTasks  Task[] @relation("CreatedTasks")
   assignedTasks Task[] @relation("AssignedTasks")

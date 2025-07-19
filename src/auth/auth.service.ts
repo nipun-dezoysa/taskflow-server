@@ -20,7 +20,7 @@ export class AuthService {
 
   async register(registerDto: RegisterDto) {
     try {
-      const { email, password, name } = registerDto;
+      const { email, password, fname, lname } = registerDto;
 
       const existingUser = await this.databaseService.user.findUnique({
         where: { email },
@@ -37,7 +37,8 @@ export class AuthService {
         data: {
           email,
           password: hashedPassword,
-          name,
+          fname,
+          lname,
         },
       });
 
@@ -82,7 +83,7 @@ export class AuthService {
   async validateUser(userId: number): Promise<AuthUser | null> {
     return await this.databaseService.user.findUnique({
       where: { id: userId },
-      select: { id: true, email: true, name: true, role: true },
+      select: { id: true, email: true, fname: true, lname: true, role: true },
     });
   }
 }

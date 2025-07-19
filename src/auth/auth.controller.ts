@@ -1,10 +1,7 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Request } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import { AuthService } from './auth.service';
 import { AuthPayloadDto } from './dto/auth.dto';
-import { Employee } from './decorator/employee.decorator';
-import { GetUser } from './decorator/user.decorator';
-import { AuthUser } from './types/auth-user';
 import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Authentication')
@@ -21,11 +18,5 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Body() authPayload: AuthPayloadDto) {
     return this.authService.login(authPayload);
-  }
-
-  @Employee()
-  @Get('profile')
-  getProfile(@GetUser() user: AuthUser) {
-    return user;
   }
 }

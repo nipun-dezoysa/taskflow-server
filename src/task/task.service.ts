@@ -48,7 +48,8 @@ export class TaskService {
             select: {
               id: true,
               email: true,
-              name: true,
+              fname: true,
+              lname: true,
               role: true,
             },
           },
@@ -56,7 +57,8 @@ export class TaskService {
             select: {
               id: true,
               email: true,
-              name: true,
+              fname: true,
+              lname: true,
               role: true,
             },
           },
@@ -103,7 +105,8 @@ export class TaskService {
             select: {
               id: true,
               email: true,
-              name: true,
+              fname: true,
+              lname: true,
               role: true,
             },
           },
@@ -111,7 +114,8 @@ export class TaskService {
             select: {
               id: true,
               email: true,
-              name: true,
+              fname: true,
+              lname: true,
               role: true,
             },
           },
