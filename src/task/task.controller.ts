@@ -24,6 +24,11 @@ export class TaskController {
     return this.taskService.createTask(user.id, taskData);
   }
 
+  @Get("/user/:id/assigned")
+  async getUserTasks(@Param('id') userId: string) {
+    return this.taskService.getUserAssignedTasks(+userId);
+  }
+
   @Get(':id')
   async getTaskById(@Param('id') taskId: string) {
     return this.taskService.getTaskById(+taskId);

@@ -211,4 +211,47 @@ export class TaskService {
       return null;
     }
   }
+
+  async getUserAssignedTasks(userId: number) {
+    try {
+      const tasks = await this.databaseService.task.findMany({
+        where: { assigneeId: userId },
+        select: {
+          id: true,
+          title: true,
+          priority: true,
+          status: true,
+          updatedAt: true,
+          deadlines: {
+            select: {
+              dueDate: true,
+            },
+            orderBy: {
+              dueDate: 'asc',
+            },
+            take: 1,
+          },
+        },
+      });
+
+      const mappedTasks = tasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        priority: task.priority,
+        dueDate:
+          task.deadlines[0]?.dueDate?.toISOString().split('T')[0] || null,
+        status: task.status || 'todo',
+        updatedAt: task.updatedAt.toISOString(),
+      }));
+
+      return {
+        tasks: mappedTasks,
+        message: 'Assigned tasks retrieved successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred while fetching assigned tasks',
+      );
+    }
+  }
 }

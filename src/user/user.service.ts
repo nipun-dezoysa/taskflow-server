@@ -21,4 +21,20 @@ export class UserService {
       message: 'User details retrieved successfully',
     };
   }
+
+  async getUsers() {
+    const users = await this.databaseService.user.findMany({
+      select: {
+        id: true,
+        email: true,
+        fname: true,
+        lname: true,
+        role: true,
+      },
+    });
+    return {
+      users,
+      message: 'Users retrieved successfully',
+    };
+  }
 }

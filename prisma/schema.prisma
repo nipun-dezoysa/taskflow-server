@@ -34,6 +34,8 @@ model Task {
   assigneeId  Int
   assignee    User       @relation("AssignedTasks", fields: [assigneeId], references: [id])
   deadlines   Deadline[] @relation("TaskDeadlines")
+  updatedAt   DateTime   @updatedAt @default(now())
+  priority    Int        @default(0) // 0: Low, 1: Medium, 2: High
 }
 
 enum TaskStatus {
