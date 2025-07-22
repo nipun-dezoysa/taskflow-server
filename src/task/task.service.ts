@@ -21,6 +21,7 @@ export class TaskService {
           description: taskData.description,
           assigneeId: taskData.assigneeId,
           creatorId: userId,
+          priority: taskData.priority,
         },
       });
 
@@ -99,6 +100,7 @@ export class TaskService {
           title: taskData.title,
           description: taskData.description,
           assigneeId: taskData.assigneeId,
+          priority: taskData.priority,
         },
         include: {
           assignee: {

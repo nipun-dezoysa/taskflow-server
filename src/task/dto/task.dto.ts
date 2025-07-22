@@ -1,4 +1,10 @@
-import { IsString, IsOptional, IsInt, IsDateString, MinLength } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsInt,
+  IsDateString,
+  MinLength,
+} from 'class-validator';
 
 export class TaskDto {
   @IsString()
@@ -13,4 +19,7 @@ export class TaskDto {
   @IsOptional()
   @IsDateString()
   dueDate?: string;
+
+  @IsInt()
+  priority: number;
 }
