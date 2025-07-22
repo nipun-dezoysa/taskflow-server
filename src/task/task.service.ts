@@ -8,6 +8,7 @@ import {
 import { DatabaseService } from 'src/database/database.service';
 import { TaskDto } from './dto/task.dto';
 import { DeadlineDto } from './dto/deadline.dto';
+import { StatusDto } from './dto/status.dto';
 
 @Injectable()
 export class TaskService {
@@ -218,41 +219,78 @@ export class TaskService {
     try {
       const tasks = await this.databaseService.task.findMany({
         where: { assigneeId: userId },
-        select: {
-          id: true,
-          title: true,
-          priority: true,
-          status: true,
-          updatedAt: true,
-          deadlines: {
+        include: {
+          assignee: {
             select: {
-              dueDate: true,
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
             },
-            orderBy: {
-              dueDate: 'asc',
-            },
-            take: 1,
           },
+          creator: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          deadlines: true,
         },
       });
 
-      const mappedTasks = tasks.map((task) => ({
-        id: task.id,
-        title: task.title,
-        priority: task.priority,
-        dueDate:
-          task.deadlines[0]?.dueDate?.toISOString().split('T')[0] || null,
-        status: task.status || 'todo',
-        updatedAt: task.updatedAt.toISOString(),
-      }));
+      // const mappedTasks = tasks.map((task) => ({
+      //   id: task.id,
+      //   title: task.title,
+      //   priority: task.priority,
+      //   dueDate:
+      //     task.deadlines[0]?.dueDate?.toISOString().split('T')[0] || null,
+      //   status: task.status || 'todo',
+      //   updatedAt: task.updatedAt.toISOString(),
+      // }));
 
       return {
-        tasks: mappedTasks,
+        tasks: tasks,
         message: 'Assigned tasks retrieved successfully',
       };
     } catch (error) {
       throw new InternalServerErrorException(
         'Unexpected server error occurred while fetching assigned tasks',
+      );
+    }
+  }
+
+  async updateTaskStatus(userId: number, taskId: number, payload: StatusDto) {
+    try {
+      const task = await this.databaseService.task.findUnique({
+        where: { id: taskId },
+        select: { id: true, creatorId: true },
+      });
+
+      if (!task) {
+        throw new NotFoundException(`Task with ID ${taskId} not found`);
+      }
+
+      if (task.creatorId !== userId) {
+        throw new UnauthorizedException(
+          `You do not have permission to update the status of this task`,
+        );
+      }
+
+      await this.databaseService.task.update({
+        where: { id: taskId },
+        data: { status: payload.status },
+      });
+
+      return {
+        message: 'Task status updated successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred',
       );
     }
   }

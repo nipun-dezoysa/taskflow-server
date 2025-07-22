@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Put,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { AuthUser } from 'src/auth/types/auth-user';
 import { TaskDto } from './dto/task.dto';
 import { DeadlineDto } from './dto/deadline.dto';
 import { Employee } from 'src/auth/decorator/employee.decorator';
+import { StatusDto } from './dto/status.dto';
 
 @Employee()
 @Controller('task')
@@ -24,7 +26,7 @@ export class TaskController {
     return this.taskService.createTask(user.id, taskData);
   }
 
-  @Get("/user/:id/assigned")
+  @Get('/user/:id/assigned')
   async getUserTasks(@Param('id') userId: string) {
     return this.taskService.getUserAssignedTasks(+userId);
   }
@@ -55,5 +57,14 @@ export class TaskController {
     @Body() deadlineData: DeadlineDto,
   ) {
     return this.taskService.addDeadline(user.id, +taskId, deadlineData);
+  }
+
+  @Patch(':id/status')
+  async updateTaskStatus(
+    @GetUser() user: AuthUser,
+    @Param('id') taskId: string,
+    @Body() payload: StatusDto,
+  ) {
+    return this.taskService.updateTaskStatus(user.id, +taskId, payload);
   }
 }
