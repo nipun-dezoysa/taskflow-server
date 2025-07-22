@@ -267,14 +267,14 @@ export class TaskService {
     try {
       const task = await this.databaseService.task.findUnique({
         where: { id: taskId },
-        select: { id: true, creatorId: true },
+        select: { id: true, creatorId: true, assigneeId: true },
       });
-
+      
       if (!task) {
         throw new NotFoundException(`Task with ID ${taskId} not found`);
       }
 
-      if (task.creatorId !== userId) {
+      if (task.assigneeId !== userId) {
         throw new UnauthorizedException(
           `You do not have permission to update the status of this task`,
         );
@@ -289,6 +289,8 @@ export class TaskService {
         message: 'Task status updated successfully',
       };
     } catch (error) {
+      console.log(error);
+
       throw new InternalServerErrorException(
         'Unexpected server error occurred',
       );
