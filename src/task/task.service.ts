@@ -125,7 +125,7 @@ export class TaskService {
           deadlines: true,
         },
       });
-      return task;
+      return { task, message: 'Task updated successfully' };
     } catch (error) {
       if (error.code === 'P2003') {
         throw new BadRequestException('Invalid assignee ID');
@@ -238,19 +238,11 @@ export class TaskService {
               role: true,
             },
           },
-          deadlines: true,
+          deadlines: {
+            orderBy: { createdAt: 'desc' },
+          },
         },
       });
-
-      // const mappedTasks = tasks.map((task) => ({
-      //   id: task.id,
-      //   title: task.title,
-      //   priority: task.priority,
-      //   dueDate:
-      //     task.deadlines[0]?.dueDate?.toISOString().split('T')[0] || null,
-      //   status: task.status || 'todo',
-      //   updatedAt: task.updatedAt.toISOString(),
-      // }));
 
       return {
         tasks: tasks,
@@ -263,13 +255,105 @@ export class TaskService {
     }
   }
 
+  async getUserCreatedTasks(userId: number) {
+    try {
+      const tasks = await this.databaseService.task.findMany({
+        where: { creatorId: userId },
+        include: {
+          assignee: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          creator: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          deadlines: {
+            orderBy: { createdAt: 'desc' },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      return {
+        tasks,
+        message: 'Created tasks retrieved successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred while fetching created tasks',
+      );
+    }
+  }
+
+  async getUpcomingTasks(userId: number) {
+    try {
+      const tasks = await this.databaseService.task.findMany({
+        where: { creatorId: userId },
+        include: {
+          assignee: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          creator: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          deadlines: {
+            orderBy: { createdAt: 'desc' },
+          },
+        },
+      });
+
+      const sortedTasks = tasks.sort((a, b) => {
+        const aDeadline = a.deadlines[0]?.dueDate;
+        const bDeadline = b.deadlines[0]?.dueDate;
+
+        if (!aDeadline && !bDeadline) return 0;
+        if (!aDeadline) return 1; 
+        if (!bDeadline) return -1; 
+
+        return new Date(aDeadline).getTime() - new Date(bDeadline).getTime();
+      });
+
+      return {
+        tasks: sortedTasks,
+        message: 'Upcoming tasks retrieved successfully',
+      };
+    } catch (e) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred while fetching upcoming tasks',
+      );
+    }
+  }
+
   async updateTaskStatus(userId: number, taskId: number, payload: StatusDto) {
     try {
       const task = await this.databaseService.task.findUnique({
         where: { id: taskId },
         select: { id: true, creatorId: true, assigneeId: true },
       });
-      
+
       if (!task) {
         throw new NotFoundException(`Task with ID ${taskId} not found`);
       }
