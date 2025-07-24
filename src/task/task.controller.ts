@@ -16,6 +16,7 @@ import { DeadlineDto } from './dto/deadline.dto';
 import { Employee } from 'src/auth/decorator/employee.decorator';
 import { StatusDto } from './dto/status.dto';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { Manager } from 'src/auth/decorator/manager.decorator';
 
 @Employee()
 @ApiBearerAuth('access-token')
@@ -46,6 +47,12 @@ export class TaskController {
   @Get(':id')
   async getTaskById(@Param('id') taskId: string) {
     return this.taskService.getTaskById(+taskId);
+  }
+
+  @Manager()
+  @Get()
+  async getAllTasks() {
+    return this.taskService.getAllTasks();
   }
 
   @Put(':id')

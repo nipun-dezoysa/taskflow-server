@@ -255,6 +255,46 @@ export class TaskService {
     }
   }
 
+  async getAllTasks() {
+    try {
+      const tasks = await this.databaseService.task.findMany({
+        include: {
+          assignee: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          creator: {
+            select: {
+              id: true,
+              email: true,
+              fname: true,
+              lname: true,
+              role: true,
+            },
+          },
+          deadlines: {
+            orderBy: { createdAt: 'desc' },
+          },
+        },
+        orderBy: { updatedAt: 'desc' },
+      });
+
+      return {
+        tasks,
+        message: 'All tasks retrieved successfully',
+      };
+    } catch (error) {
+      throw new InternalServerErrorException(
+        'Unexpected server error occurred while fetching all tasks',
+      );
+    }
+  }
+
   async getUserCreatedTasks(userId: number) {
     try {
       const tasks = await this.databaseService.task.findMany({
@@ -330,8 +370,8 @@ export class TaskService {
         const bDeadline = b.deadlines[0]?.dueDate;
 
         if (!aDeadline && !bDeadline) return 0;
-        if (!aDeadline) return 1; 
-        if (!bDeadline) return -1; 
+        if (!aDeadline) return 1;
+        if (!bDeadline) return -1;
 
         return new Date(aDeadline).getTime() - new Date(bDeadline).getTime();
       });
