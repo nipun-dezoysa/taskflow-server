@@ -15,8 +15,10 @@ import { TaskDto } from './dto/task.dto';
 import { DeadlineDto } from './dto/deadline.dto';
 import { Employee } from 'src/auth/decorator/employee.decorator';
 import { StatusDto } from './dto/status.dto';
+import { ApiBearerAuth } from '@nestjs/swagger';
 
 @Employee()
+@ApiBearerAuth('access-token')
 @Controller('task')
 export class TaskController {
   constructor(private readonly taskService: TaskService) {}
