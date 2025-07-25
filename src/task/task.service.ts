@@ -14,6 +14,30 @@ import { StatusDto } from './dto/status.dto';
 export class TaskService {
   constructor(private readonly databaseService: DatabaseService) {}
 
+  private getUserSelectFields() {
+    return {
+      id: true,
+      email: true,
+      fname: true,
+      lname: true,
+      role: true,
+    };
+  }
+
+  private getTaskIncludeQuery() {
+    return {
+      assignee: {
+        select: this.getUserSelectFields(),
+      },
+      creator: {
+        select: this.getUserSelectFields(),
+      },
+      deadlines: {
+        orderBy: { createdAt: 'desc' as const },
+      },
+    };
+  }
+
   async createTask(userId: number, taskData: TaskDto) {
     try {
       const task = await this.databaseService.task.create({
@@ -45,27 +69,7 @@ export class TaskService {
     try {
       const task = await this.databaseService.task.findUnique({
         where: { id: taskId },
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          creator: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          deadlines: true,
-        },
+        include: this.getTaskIncludeQuery(),
       });
       if (!task) {
         throw new NotFoundException(`Task with ID ${taskId} not found`);
@@ -103,27 +107,7 @@ export class TaskService {
           assigneeId: taskData.assigneeId,
           priority: taskData.priority,
         },
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          creator: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          deadlines: true,
-        },
+        include: this.getTaskIncludeQuery(),
       });
       return { task, message: 'Task updated successfully' };
     } catch (error) {
@@ -219,29 +203,7 @@ export class TaskService {
     try {
       const tasks = await this.databaseService.task.findMany({
         where: { assigneeId: userId },
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          creator: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          deadlines: {
-            orderBy: { createdAt: 'desc' },
-          },
-        },
+        include: this.getTaskIncludeQuery(),
       });
 
       return {
@@ -258,29 +220,7 @@ export class TaskService {
   async getAllTasks() {
     try {
       const tasks = await this.databaseService.task.findMany({
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          creator: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          deadlines: {
-            orderBy: { createdAt: 'desc' },
-          },
-        },
+        include: this.getTaskIncludeQuery(),
         orderBy: { updatedAt: 'desc' },
       });
 
@@ -299,29 +239,7 @@ export class TaskService {
     try {
       const tasks = await this.databaseService.task.findMany({
         where: { creatorId: userId },
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          creator: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          deadlines: {
-            orderBy: { createdAt: 'desc' },
-          },
-        },
+        include: this.getTaskIncludeQuery(),
         orderBy: { createdAt: 'desc' },
       });
 
@@ -340,29 +258,7 @@ export class TaskService {
     try {
       const tasks = await this.databaseService.task.findMany({
         where: { creatorId: userId },
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          creator: {
-            select: {
-              id: true,
-              email: true,
-              fname: true,
-              lname: true,
-              role: true,
-            },
-          },
-          deadlines: {
-            orderBy: { createdAt: 'desc' },
-          },
-        },
+        include: this.getTaskIncludeQuery(),
       });
 
       const sortedTasks = tasks.sort((a, b) => {
