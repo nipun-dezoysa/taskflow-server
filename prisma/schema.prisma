@@ -8,14 +8,17 @@ datasource db {
 }
 
 model User {
-  id            Int    @id @default(autoincrement())
-  email         String @unique
+  id            Int       @id @default(autoincrement())
+  email         String    @unique
   password      String
-  fname         String @default("First")
-  lname         String @default("Last")
-  role          Role   @default(EMPLOYEE)
-  createdTasks  Task[] @relation("CreatedTasks")
-  assignedTasks Task[] @relation("AssignedTasks")
+  fname         String    @default("First")
+  lname         String    @default("Last")
+  role          Role      @default(EMPLOYEE)
+  createdTasks  Task[]    @relation("CreatedTasks")
+  assignedTasks Task[]    @relation("AssignedTasks")
+  status        String    @default("active") // active, inactive, suspended
+  createdAt     DateTime  @default(now())
+  lastLogin     DateTime? @default(now())
 }
 
 enum Role {
@@ -34,7 +37,7 @@ model Task {
   assigneeId  Int
   assignee    User       @relation("AssignedTasks", fields: [assigneeId], references: [id])
   deadlines   Deadline[] @relation("TaskDeadlines")
-  updatedAt   DateTime   @updatedAt @default(now())
+  updatedAt   DateTime   @default(now()) @updatedAt
   priority    Int        @default(0) // 0: Low, 1: Medium, 2: High
 }
 
