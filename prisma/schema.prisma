@@ -8,22 +8,28 @@ datasource db {
 }
 
 model User {
-  id            Int       @id @default(autoincrement())
-  email         String    @unique
+  id            Int        @id @default(autoincrement())
+  email         String     @unique
   password      String
-  fname         String    @default("First")
-  lname         String    @default("Last")
-  role          Role      @default(EMPLOYEE)
-  createdTasks  Task[]    @relation("CreatedTasks")
-  assignedTasks Task[]    @relation("AssignedTasks")
-  status        String    @default("active") // active, inactive, suspended
-  createdAt     DateTime  @default(now())
-  lastLogin     DateTime? @default(now())
+  fname         String     @default("First")
+  lname         String     @default("Last")
+  role          Role       @default(EMPLOYEE)
+  createdTasks  Task[]     @relation("CreatedTasks")
+  assignedTasks Task[]     @relation("AssignedTasks")
+  status        UserStatus @default(ACTIVE)
+  createdAt     DateTime   @default(now())
+  lastLogin     DateTime?  @default(now())
 }
 
 enum Role {
   EMPLOYEE
   MANAGER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
 }
 
 model Task {

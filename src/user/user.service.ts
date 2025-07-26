@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { UserStatus } from '@prisma/client';
 import { DatabaseService } from 'src/database/database.service';
 
 @Injectable()
@@ -35,6 +36,37 @@ export class UserService {
     return {
       users,
       message: 'Users retrieved successfully',
+    };
+  }
+
+  async getAllUsersWithDetails() {
+    const users = await this.databaseService.user.findMany({
+      select: {
+        id: true,
+        email: true,
+        fname: true,
+        lname: true,
+        role: true,
+        createdAt: true,
+        lastLogin: true,
+        status: true,
+      },
+    });
+    return {
+      users,
+      message: 'All users retrieved successfully',
+    };
+  }
+
+  async markUserAsActiveOrInactive(userId: number, status: UserStatus) {
+    const user = await this.databaseService.user.update({
+      where: { id: userId },
+      data: { status },
+    });
+
+    return {
+      user,
+      message: `User marked as ${status} successfully`,
     };
   }
 }

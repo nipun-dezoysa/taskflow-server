@@ -1,9 +1,11 @@
-import { Controller, Get } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { Employee } from 'src/auth/decorator/employee.decorator';
 import { GetUser } from 'src/auth/decorator/user.decorator';
 import { AuthUser } from 'src/auth/types/auth-user';
 import { UserService } from './user.service';
 import { ApiBearerAuth } from '@nestjs/swagger';
+import { Manager } from 'src/auth/decorator/manager.decorator';
+import { UserStatusDto } from './dto/status.dto';
 
 @Employee()
 @ApiBearerAuth('access-token')
@@ -19,5 +21,23 @@ export class UserController {
   @Get('all')
   getAllUsers() {
     return this.userService.getUsers();
+  }
+
+  @Manager()
+  @Get('details')
+  getAllUsersWithDetails() {
+    return this.userService.getAllUsersWithDetails();
+  }
+
+  @Manager()
+  @Post(':id/status')
+  markUserStatus(
+    @Body() userStatusDto: UserStatusDto,
+    @Param('id') userId: number,
+  ) {
+    return this.userService.markUserAsActiveOrInactive(
+      userId,
+      userStatusDto.status,
+    );
   }
 }
