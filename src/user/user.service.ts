@@ -65,7 +65,6 @@ export class UserService {
     });
 
     return {
-      user,
       message: `User marked as ${status} successfully`,
     };
   }

@@ -10,6 +10,7 @@ import * as bcrypt from 'bcrypt';
 import { AuthPayloadDto } from './dto/auth.dto';
 import { JwtService } from '@nestjs/jwt';
 import { AuthUser } from './types/auth-user';
+import { UserStatus } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -65,6 +66,10 @@ export class AuthService {
         throw new UnauthorizedException('User not found');
       }
 
+      if(user.status == UserStatus.SUSPENDED ) {
+        throw new UnauthorizedException('User is suspended');
+      }
+
       const isPasswordValid = await bcrypt.compare(password, user.password);
       if (!isPasswordValid) {
         throw new UnauthorizedException('Invalid email or password');
@@ -74,6 +79,11 @@ export class AuthService {
 
       const payload = { sub: user.id, email: user.email };
       const accessToken = this.jwtService.sign(payload);
+
+      this.databaseService.user.update({
+        where: { id: user.id },
+        data: { lastLogin: new Date() },
+      });
 
       return {
         user: userWithoutPassword,

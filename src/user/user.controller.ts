@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { Employee } from 'src/auth/decorator/employee.decorator';
 import { GetUser } from 'src/auth/decorator/user.decorator';
 import { AuthUser } from 'src/auth/types/auth-user';
@@ -30,7 +30,7 @@ export class UserController {
   }
 
   @Manager()
-  @Post(':id/status')
+  @Put(':id/status')
   markUserStatus(
     @Body() userStatusDto: UserStatusDto,
     @Param('id') userId: number,
