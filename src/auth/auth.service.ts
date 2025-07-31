@@ -80,7 +80,7 @@ export class AuthService {
       const payload = { sub: user.id, email: user.email };
       const accessToken = this.jwtService.sign(payload);
 
-      this.databaseService.user.update({
+      await this.databaseService.user.update({
         where: { id: user.id },
         data: { lastLogin: new Date() },
       });
