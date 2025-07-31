@@ -9,6 +9,7 @@ import { DatabaseService } from 'src/database/database.service';
 import { TaskDto } from './dto/task.dto';
 import { DeadlineDto } from './dto/deadline.dto';
 import { StatusDto } from './dto/status.dto';
+import { TaskStatus } from '@prisma/client';
 
 @Injectable()
 export class TaskService {
@@ -257,7 +258,7 @@ export class TaskService {
   async getUpcomingTasks(userId: number) {
     try {
       const tasks = await this.databaseService.task.findMany({
-        where: { creatorId: userId },
+        where: { assigneeId: userId, status: { not: TaskStatus.COMPLETED } },
         include: this.getTaskIncludeQuery(),
       });
 
