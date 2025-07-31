@@ -30,6 +30,12 @@ export class UserController {
   }
 
   @Manager()
+  @Get(':id')
+  getUserById(@Param('id') userId: number) {
+    return this.userService.getUserById(userId);
+  }
+
+  @Manager()
   @Put(':id/status')
   markUserStatus(
     @Body() userStatusDto: UserStatusDto,

@@ -1,10 +1,34 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { UserStatus } from '@prisma/client';
 import { DatabaseService } from 'src/database/database.service';
 
 @Injectable()
 export class UserService {
   constructor(private readonly databaseService: DatabaseService) {}
+
+  private getUserSelectFields() {
+    return {
+      id: true,
+      email: true,
+      fname: true,
+      lname: true,
+      role: true,
+    };
+  }
+
+  private getTaskIncludeQuery() {
+    return {
+      assignee: {
+        select: this.getUserSelectFields(),
+      },
+      creator: {
+        select: this.getUserSelectFields(),
+      },
+      deadlines: {
+        orderBy: { createdAt: 'desc' as const },
+      },
+    };
+  }
 
   async getUserDetails(email: string) {
     const user = await this.databaseService.user.findUnique({
@@ -19,6 +43,39 @@ export class UserService {
     });
     return {
       user,
+      message: 'User details retrieved successfully',
+    };
+  }
+
+  async getUserById(userId: number) {
+    const user = await this.databaseService.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        fname: true,
+        lname: true,
+        role: true,
+        createdAt: true,
+        lastLogin: true,
+        status: true,
+      },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    const createdTasks = await this.databaseService.task.findMany({
+      where: { creatorId: userId },
+      include: this.getTaskIncludeQuery(),
+    });
+    const assignedTasks = await this.databaseService.task.findMany({
+      where: { assigneeId: userId },
+      include: this.getTaskIncludeQuery(),
+    });
+    return {
+      user,
+      createdTasks,
+      assignedTasks,
       message: 'User details retrieved successfully',
     };
   }
