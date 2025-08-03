@@ -10,10 +10,17 @@ import { TaskDto } from './dto/task.dto';
 import { DeadlineDto } from './dto/deadline.dto';
 import { StatusDto } from './dto/status.dto';
 import { TaskStatus } from '@prisma/client';
+import { EmailService } from '../email/email.service';
+import { UserService } from '../user/user.service';
+import { taskAllocatedEmail } from 'src/email/templates/TaskAllocatedEmail';
 
 @Injectable()
 export class TaskService {
-  constructor(private readonly databaseService: DatabaseService) {}
+  constructor(
+    private readonly databaseService: DatabaseService,
+    private readonly emailService: EmailService,
+    private readonly userService: UserService,
+  ) {}
 
   private getUserSelectFields() {
     return {
@@ -53,6 +60,23 @@ export class TaskService {
 
       if (taskData.dueDate) {
         await this.createDeadlineForTask(task.id, taskData.dueDate);
+      }
+
+      if (taskData.assigneeId) {
+        const assignee = await this.databaseService.user.findUnique({
+          where: { id: taskData.assigneeId },
+        });
+        if (assignee && assignee.email) {
+          await this.emailService.sendTaskAllocatedEmail(
+            assignee.email,
+            taskAllocatedEmail(
+              assignee.fname,
+              taskData.title,
+              taskData.description ?? '',
+              taskData.dueDate,
+            ),
+          );
+        }
       }
 
       return await this.getTaskById(task.id);
