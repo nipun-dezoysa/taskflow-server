@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { UserStatus } from '@prisma/client';
 import { DatabaseService } from 'src/database/database.service';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UserService {
@@ -123,6 +124,29 @@ export class UserService {
 
     return {
       message: `User marked as ${status} successfully`,
+    };
+  }
+
+  async updateUser(userId: number, updateUserDto: UpdateUserDto) {
+    const user = await this.databaseService.user.update({
+      where: { id: userId },
+      data: {
+        fname: updateUserDto.fname,
+        lname: updateUserDto.lname,
+        email: updateUserDto.email,
+      },
+      select: {
+        id: true,
+        email: true,
+        fname: true,
+        lname: true,
+        role: true,
+      },
+    });
+
+    return {
+      user,
+      message: 'User updated successfully',
     };
   }
 }
