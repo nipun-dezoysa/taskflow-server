@@ -7,11 +7,11 @@ WORKDIR /usr/src/app
 # Install openssl (needed by Prisma)
 RUN apk add --no-cache openssl
 
-# Install prisma CLI separately (optional but recommended)
-RUN npm install -g prisma
-
 # Copy package.json and package-lock.json
 COPY package*.json ./
+
+# Install prisma CLI separately (optional but recommended)
+RUN npm install -g prisma
 
 # Install dependencies
 RUN npm install
